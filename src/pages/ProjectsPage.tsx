@@ -112,7 +112,7 @@ export default function ProjectsPage() {
                 }
                 animate={{ transform: 'translate(0, 0)', opacity: 1 }}
                 exit={{ transform: 'translate(0, 100vh)', opacity: 1 }}
-                transition={{ ease: 'easeOut', duration: 0.5 }}
+transition={{ ease: [0.16, 1, 0.3, 1], duration: 0.8 }}
             >
                 <ScrollCardContainer
                     // remount on filter change so the active card and scroll position reset
