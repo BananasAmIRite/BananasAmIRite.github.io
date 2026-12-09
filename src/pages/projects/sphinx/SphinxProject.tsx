@@ -79,6 +79,7 @@ const SphinxData: ProjectBlurb = {
             <p>
                 As part of MIT Rocket Team, I developed the controls algorithms and the primary flight software for a vertical-takeoff vertical-landing propeller-powered lander, Sphinx. It is capable of propelling itself and controllably hovering with a set of contra-rotating propellers on a 10-degree gimbal while autonomously navigating using an onboard GPS module. 
             </p>
+            <a href='https://github.com/MIT-Rocket-Team/LPC_Sphinx-FSW'>View the Project</a>
             {/* <a href='https://github.com/BananasAmIRite/'>See more of Rocket Team</a> */}
         </>
     ),

@@ -52,7 +52,9 @@ const AsteriaData: ProjectBlurb = {
         <>
             <p>
                 As part of MIT Rocket Team, I'm developing end-to-end simulation software for Asteria, a liquid bipropellant lander, for analysis now and hardware-in-the-loop (HITL) testing later. It models the hardware (6-DOF dynamics, fluid plumbing, TVC, and sensor noise) alongside the flight software, from sensor sampling rates to the EKF state estimator and cascaded PID controllers.
+                
             </p>
+            <a href='https://github.com/MIT-Rocket-Team/LPC_Asteria'>View the Project</a>
         </>
     ),
     projPage: makeGenericProject(AsteriaProject),
