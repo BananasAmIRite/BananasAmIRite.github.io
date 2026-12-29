@@ -5,8 +5,9 @@ import STLAnimation, { STLAnimationProps } from './STLAnimation';
 const IDLE_SPIN = 0.5; // radians per second
 const SETTLE_RATE = 2; // how quickly a thrown model slows back down to its idle spin
 const MAX_TILT = Math.PI / 2;
+const CLICK_DISTANCE = 5; // pixels the pointer can move before a click becomes a drag
 
-export interface STLInteractiveAnimationProps extends Omit<STLAnimationProps, 'position' | 'animate'> {
+export interface STLInteractiveAnimationProps extends Omit<STLAnimationProps, 'position' | 'animate' | 'exploded'> {
     /** Size of the model relative to its container, 1 fills the smaller dimension. */
     scale?: number;
 }
@@ -14,15 +15,19 @@ export interface STLInteractiveAnimationProps extends Omit<STLAnimationProps, 'p
 /**
  * An STLAnimation that fills its parent element (which must be positioned) instead of the whole screen, and can be
  * dragged around. Sideways drags spin the model and vertical drags tilt it. It keeps its momentum when let go.
+ * If the model has an exploded version, clicking switches to it and back.
  */
 export default function STLInteractiveAnimation({ scale = 0.8, ...props }: STLInteractiveAnimationProps) {
     const areaRef = useRef<HTMLDivElement>(null);
     const [dragging, setDragging] = useState(false);
+    const [exploded, setExploded] = useState(false);
 
     // kept out of React state, since it changes every frame
     const motion = useRef({
         dragging: false,
         pointer: { x: 0, y: 0 },
+        pressed: { x: 0, y: 0 }, // where the pointer went down
+        isClick: false,
         dragged: { x: 0, y: 0 }, // pixels dragged since the last frame
         velocity: { spin: IDLE_SPIN, tilt: 0 },
         lastTime: 0,
@@ -71,6 +76,8 @@ export default function STLInteractiveAnimation({ scale = 0.8, ...props }: STLIn
         e.currentTarget.setPointerCapture(e.pointerId); // keep dragging when the pointer leaves the area
         motion.dragging = true;
         motion.pointer = { x: e.clientX, y: e.clientY };
+        motion.pressed = motion.pointer;
+        motion.isClick = true;
         motion.dragged = { x: 0, y: 0 };
         motion.velocity = { spin: 0, tilt: 0 };
         setDragging(true);
@@ -81,17 +88,20 @@ export default function STLInteractiveAnimation({ scale = 0.8, ...props }: STLIn
         motion.dragged.x += e.clientX - motion.pointer.x;
         motion.dragged.y += e.clientY - motion.pointer.y;
         motion.pointer = { x: e.clientX, y: e.clientY };
+        const { pressed } = motion;
+        if (Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) > CLICK_DISTANCE) motion.isClick = false;
     };
 
     const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => {
-        if (!e.isPrimary) return;
+        if (!e.isPrimary || !motion.dragging) return;
+        if (e.type === 'pointerup' && motion.isClick) setExploded((prev) => !prev);
         motion.dragging = false;
         setDragging(false);
     };
 
     return (
         <>
-            <STLAnimation {...props} animate={animate} />
+            <STLAnimation {...props} exploded={exploded} animate={animate} />
             <div
                 ref={areaRef}
                 style={{

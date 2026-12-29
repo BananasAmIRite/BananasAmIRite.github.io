@@ -1,64 +1,27 @@
+import { useMediaQuery } from 'react-responsive';
 import { ProjectTag } from '../../../components/ProjectTag';
-import GenericProjectPage, { makeGenericProject } from '../../../components/project/GenericProjectPage';
-import ProjectDetails, { ProjectDetailsContainer } from '../../../components/project/ProjectDetails';
+import EngineeringProjectPage from '../../../components/project/EngineeringProjectPage';
+import { makeGenericProject } from '../../../components/project/GenericProjectPage';
 import { ProjectBlurb } from '../../ProjectsPage';
+import body from './peppers-ghost.md';
 
 export function PeppersGhostProject(props: { onExit: () => void; key: string }) {
+    // the exploded model is tall, so it has room to be larger when it's next to the write-up instead of below it
+    const isSmallScreen = useMediaQuery({ query: '(max-width: 1000px)' });
+
     return (
-        <GenericProjectPage
-            title={"Pepper's Ghost Holographic Display"}
-            image='/projects/peppers-ghost/banner.jpg'
+        <EngineeringProjectPage
+            title={"Pepper's Ghost Display"}
+            image={'/projects/peppers-ghost/banner.jpg'}
             {...props}
-            titleChildren={
-                <ProjectDetailsContainer
-                    style={{
-                        justifyContent: 'space-evenly',
-                        alignItems: 'center',
-                        width: '100%',
-                        height: '100%',
-                    }}
-                >
-                    <ProjectDetails
-                        accentColor='var(--bs-gray-600)'
-                        style={{
-                            height: '200px',
-                            width: '200px',
-                            color: 'var(--bs-gray-100)',
-                        }}
-                    >
-                        Helllo
-                    </ProjectDetails>
-                    <ProjectDetails
-                        accentColor='var(--bs-gray-600)'
-                        style={{
-                            height: '200px',
-                            width: '200px',
-                            color: 'var(--bs-gray-100)',
-                        }}
-                    >
-                        Helllo
-                    </ProjectDetails>
-                </ProjectDetailsContainer>
-            }
-        >
-            <div
-                style={{
-                    width: '100%',
-                    height: '100vh',
-                    backgroundColor: 'transparent',
-                    // , backgroundColor: 'var(--bs-gray-700)'
-                }}
-            ></div>
-            <ProjectDetailsContainer
-                style={{
-                    justifyContent: 'space-evenly',
-                    alignItems: 'center',
-                    width: '100%',
-                    height: '100vh',
-                    backgroundColor: 'transparent',
-                }}
-            />
-        </GenericProjectPage>
+            body={body}
+            model={{
+                src: '/projects/peppers-ghost/assembled.stl',
+                explodedSrc: '/projects/peppers-ghost/exploded.stl',
+                maxPoints: 300,
+                scale: isSmallScreen ? 0.8 : 1.4,
+            }}
+        />
     );
 }
 
@@ -79,6 +42,7 @@ const PeppersGhostData: ProjectBlurb = {
             <a href='https://github.com/BananasAmIRite/peppers-ghost-display'>View the Project</a>
         </>
     ),
+    allowReadMore: true,
     tags: [ProjectTag.WORK_IN_PROGRESS, ProjectTag.ELECTRONICS],
 };
 

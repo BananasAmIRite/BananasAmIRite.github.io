@@ -22,6 +22,13 @@ const spin = (object: Object3D, time: number) => {
 export interface STLAnimationProps {
     /** URL of the STL file, e.g. `${process.env.PUBLIC_URL}/models/rocket.stl` */
     src: string;
+    /**
+     * URL of an exploded version of the model. It must have the same triangles in the same order as `src`, with only
+     * the positions of the parts changed.
+     */
+    explodedSrc?: string;
+    /** Whether to show the exploded version. The parts move there and back when this changes. */
+    exploded?: boolean;
     /** Starting position. */
     position?: [number, number, number];
     /** Starting rotation in radians. */
@@ -46,10 +53,11 @@ export interface STLAnimationProps {
  * three.js only loads the file and does the 3D math, the circles are still drawn by CoolBackgroundAnimation.
  *
  * World units: the origin is the middle of the screen and 1 is half of the smaller screen dimension.
- * x is right, y is up, z is toward the viewer. The model is centered and resized to a radius of 1.
+ * x is right, y is up, z is toward the viewer. The model is centered and resized to a radius of 1. If it has an
+ * exploded version, that one has a radius of 1 and the parts keep their size.
  */
 export default function STLAnimation(props: STLAnimationProps) {
-    const { src, animate = spin, maxPoints = 1000, upAxis = 'z', scale = 0.7 } = props;
+    const { src, explodedSrc, exploded = false, animate = spin, maxPoints = 1000, upAxis = 'z', scale = 0.7 } = props;
     const [posX, posY, posZ] = props.position ?? [0, 0, 0];
     const [rotX, rotY, rotZ] = props.rotation ?? [0.35, 0, 0];
 
@@ -61,13 +69,17 @@ export default function STLAnimation(props: STLAnimationProps) {
     const setAnimateFuncRef = useRef(setAnimateFunc);
     setAnimateFuncRef.current = setAnimateFunc;
 
+    const explodedRef = useRef(exploded);
+    explodedRef.current = exploded;
+
     const objectRef = useRef<Object3D | null>(null);
     if (!objectRef.current) objectRef.current = new Object3D();
     const cameraRef = useRef<PerspectiveCamera | null>(null);
     if (!cameraRef.current) cameraRef.current = new PerspectiveCamera();
 
-    const verticesRef = useRef<Vector3[]>([]); // all vertices of the model
-    const edgesRef = useRef<Vector3[]>([]); // start and end of every edge piece
+    const verticesRef = useRef<ModelPoint[]>([]); // all vertices of the model
+    const edgesRef = useRef<ModelPoint[]>([]); // start and end of every edge piece
+    const explosionRef = useRef(0); // goes from 0, assembled, to 1, exploded
     const edgeBrightnessRef = useRef(0); // goes from 0 to 1 once the circles have settled
     const dotsRef = useRef<STLDot[]>([]); // which circle goes to which vertex, empty until the model loads
     const tempCirclesRef = useRef<BackgroundCircle[]>([]);
@@ -103,6 +115,14 @@ export default function STLAnimation(props: STLAnimationProps) {
 
         animateRef.current?.(object, (performance.now() - startTimeRef.current) / 1000);
         object.updateMatrixWorld();
+
+        const explosion = explodedRef.current ? 1 : 0;
+        if (explosionRef.current !== explosion) {
+            const left = (explosion - explosionRef.current) * (1 - BackgroundCircle.DEFAULT_CONVERGE_RATE);
+            explosionRef.current = Math.abs(left) < 0.001 ? explosion : explosion - left;
+            movePoints(verticesRef.current, explosionRef.current);
+            movePoints(edgesRef.current, explosionRef.current);
+        }
         updateCamera(camera, width, height);
 
         // drawn before the circles, so that they end up on top
@@ -114,7 +134,7 @@ export default function STLAnimation(props: STLAnimationProps) {
         const point = new Vector3();
         dotsRef.current.forEach((dot) => {
             const { circle, trail, lastTarget } = dot;
-            point.copy(dot.vertex).applyMatrix4(object.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+            point.copy(dot.vertex.position).applyMatrix4(object.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
             point.z = Math.min(point.z, -camera.near); // points behind the camera would come out mirrored
             point.applyMatrix4(camera.projectionMatrix); // now -1 to 1 across the screen
 
@@ -177,13 +197,16 @@ export default function STLAnimation(props: STLAnimationProps) {
     useEffect(() => {
         let cancelled = false;
 
-        new STLLoader()
-            .loadAsync(src)
-            .then((geometry) => {
+        const loader = new STLLoader();
+        Promise.all([loader.loadAsync(src), explodedSrc ? loader.loadAsync(explodedSrc) : null])
+            .then(([assembled, exploded]) => {
                 if (cancelled) return;
-                const model = normalizeModel(geometry, upAxis);
+                const model = createModel(assembled, exploded ?? assembled, upAxis);
                 verticesRef.current = getVertices(model);
                 edgesRef.current = getEdges(model);
+                explosionRef.current = explodedRef.current ? 1 : 0;
+                movePoints(verticesRef.current, explosionRef.current);
+                movePoints(edgesRef.current, explosionRef.current);
                 edgeBrightnessRef.current = 0;
                 dotsRef.current = [];
                 startTimeRef.current = performance.now();
@@ -198,55 +221,106 @@ export default function STLAnimation(props: STLAnimationProps) {
         return () => {
             cancelled = true;
         };
-    }, [src, upAxis, bgAnimRef, render]);
+    }, [src, explodedSrc, upAxis, bgAnimRef, render]);
 
     return <></>;
 }
 
+/** A point on the model, which can be in a different place when the model is exploded. */
+interface ModelPoint {
+    position: Vector3; // where it is now
+    assembled: Vector3;
+    exploded: Vector3;
+}
+
 interface STLDot {
     circle: BackgroundCircle;
-    vertex: Vector3;
+    vertex: ModelPoint;
     trail: CircleTrail;
     arrived: boolean;
     lastTarget?: { x: number; y: number }; // where the vertex was on screen in the previous frame
 }
 
-/** Center the model and resize it to a radius of 1. */
-function normalizeModel(geometry: BufferGeometry, upAxis: 'y' | 'z'): BufferGeometry {
-    // STLs repeat a vertex for every triangle it touches. Drop the normals, or those copies wouldn't match.
-    const positions = new BufferGeometry().setAttribute('position', geometry.getAttribute('position'));
-    if (positions.getAttribute('position').count === 0) throw new Error('The model has no triangles');
+/**
+ * Combine both versions of the model into one geometry. Its positions are those of the exploded version, and it has the
+ * assembled ones as an extra attribute.
+ */
+function createModel(assembled: BufferGeometry, exploded: BufferGeometry, upAxis: 'y' | 'z'): BufferGeometry {
+    const [from, model] = [assembled, exploded].map((geometry) => {
+        // STLs repeat a vertex for every triangle it touches. Drop the normals, or those copies wouldn't match.
+        const positions = new BufferGeometry().setAttribute('position', geometry.getAttribute('position').clone());
+        if (upAxis === 'z') positions.rotateX(-Math.PI / 2);
+        return positions.center();
+    });
 
-    if (upAxis === 'z') positions.rotateX(-Math.PI / 2);
-    positions.center();
-    positions.computeBoundingSphere();
-    const size = 1 / (positions.boundingSphere?.radius || 1);
-    return positions.scale(size, size, size);
+    const count = model.getAttribute('position').count;
+    if (count === 0) throw new Error('The model has no triangles');
+    if (from.getAttribute('position').count !== count)
+        throw new Error('The exploded version has a different number of triangles');
+
+    model.computeBoundingSphere();
+    const size = 1 / (model.boundingSphere?.radius || 1);
+    model.scale(size, size, size);
+    from.scale(size, size, size);
+    return model.setAttribute('assembled', from.getAttribute('position'));
+}
+
+function createPoint(assembled: Vector3, exploded: Vector3): ModelPoint {
+    return { position: exploded.clone(), assembled, exploded };
+}
+
+/** Move points between their assembled (0) and exploded (1) positions. */
+function movePoints(points: ModelPoint[], explosion: number) {
+    points.forEach((p) => p.position.lerpVectors(p.assembled, p.exploded, explosion));
 }
 
 /** List the vertices of the model without repeats. */
-function getVertices(model: BufferGeometry): Vector3[] {
-    const merged = mergeVertices(model).getAttribute('position');
-    return Array.from({ length: merged.count }, (_, i) => new Vector3().fromBufferAttribute(merged, i));
+function getVertices(model: BufferGeometry): ModelPoint[] {
+    const merged = mergeVertices(model); // only merges vertices that are together in both versions
+    const exploded = merged.getAttribute('position');
+    const assembled = merged.getAttribute('assembled');
+    return Array.from({ length: exploded.count }, (_, i) =>
+        createPoint(
+            new Vector3().fromBufferAttribute(assembled, i),
+            new Vector3().fromBufferAttribute(exploded, i),
+        ),
+    );
 }
 
 /** List the edges of the model, split into short pieces, as pairs of a start and an end. */
-function getEdges(model: BufferGeometry): Vector3[] {
+function getEdges(model: BufferGeometry): ModelPoint[] {
+    // EdgesGeometry only keeps the positions, so look up where they are in the assembled version
+    const key = (v: Vector3) => `${v.x},${v.y},${v.z}`;
+    const exploded = model.getAttribute('position');
+    const assembled = model.getAttribute('assembled');
+    const assembledByExploded = new Map<string, Vector3>();
+    for (let i = 0; i < exploded.count; i++) {
+        assembledByExploded.set(
+            key(new Vector3().fromBufferAttribute(exploded, i)),
+            new Vector3().fromBufferAttribute(assembled, i),
+        );
+    }
+
     const positions = new EdgesGeometry(model, EDGE_ANGLE).getAttribute('position');
     const edges = Array.from({ length: positions.count / 2 }, (_, i) => {
-        const start = new Vector3().fromBufferAttribute(positions, i * 2);
-        const end = new Vector3().fromBufferAttribute(positions, i * 2 + 1);
-        return { start, end, length: start.distanceTo(end) };
+        const [start, end] = [i * 2, i * 2 + 1].map((j) => {
+            const position = new Vector3().fromBufferAttribute(positions, j);
+            return createPoint(assembledByExploded.get(key(position)) ?? position, position);
+        });
+        return { start, end, length: start.exploded.distanceTo(end.exploded) };
     });
     edges.sort((a, b) => b.length - a.length);
 
-    const pieces: Vector3[] = [];
+    const pieces: ModelPoint[] = [];
     for (const { start, end, length } of edges) {
         const count = Math.max(1, Math.ceil(length / EDGE_PIECE_LENGTH));
         if (pieces.length / 2 + count > MAX_EDGE_PIECES) break;
-        for (let i = 0; i < count; i++) {
-            pieces.push(start.clone().lerp(end, i / count), start.clone().lerp(end, (i + 1) / count));
-        }
+        const pointAt = (t: number) =>
+            createPoint(
+                start.assembled.clone().lerp(end.assembled, t),
+                start.exploded.clone().lerp(end.exploded, t),
+            );
+        for (let i = 0; i < count; i++) pieces.push(pointAt(i / count), pointAt((i + 1) / count));
     }
     return pieces;
 }
@@ -254,7 +328,7 @@ function getEdges(model: BufferGeometry): Vector3[] {
 /** Draw the edges in shades of gray, the ones closer to the viewer are lighter. */
 function drawEdges(
     ctx: CanvasRenderingContext2D,
-    edges: Vector3[],
+    edges: ModelPoint[],
     object: Object3D,
     camera: PerspectiveCamera,
     brightness: number,
@@ -269,8 +343,8 @@ function drawEdges(
     const start = new Vector3();
     const end = new Vector3();
     for (let i = 0; i < edges.length; i += 2) {
-        start.copy(edges[i]).applyMatrix4(modelView);
-        end.copy(edges[i + 1]).applyMatrix4(modelView);
+        start.copy(edges[i].position).applyMatrix4(modelView);
+        end.copy(edges[i + 1].position).applyMatrix4(modelView);
         if (start.z > -camera.near || end.z > -camera.near) continue; // behind the camera
 
         const nearness = ((start.z + end.z) / 2 - center + radius) / (2 * radius); // 0 is farthest, 1 is nearest
@@ -296,7 +370,7 @@ function drawEdges(
  * - Too few vertices: they are reused, as evenly as possible.
  * - Too many vertices: some are left out.
  */
-function pickVertices(vertices: Vector3[], count: number): Vector3[] {
+function pickVertices(vertices: ModelPoint[], count: number): ModelPoint[] {
     const shuffled = [...vertices];
     for (let i = shuffled.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
