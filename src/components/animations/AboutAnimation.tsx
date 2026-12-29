@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useRef } from 'react';
-import { BackgroundCircle, InterUpdateFunction } from './CoolBackgroundAnimation';
+import { BackgroundCircle, CircleTrail, InterUpdateFunction } from './CoolBackgroundAnimation';
 import { BGAnimationContext } from '../../App';
 import AboutPointTooltip from '../about/AboutPointLink';
 
@@ -113,8 +113,7 @@ export default function AboutBackgroundAnimation(props: { aboutPoints: AboutPoin
 }
 
 class AboutBGCircle {
-    private static trailingPointsLength = 5;
-    private trailingPoints: { x: number; y: number }[];
+    private trail: CircleTrail;
     public closestPoint!: AboutPoint;
     private closestPointAngle!: number;
     private closestPointPercent!: number;
@@ -132,7 +131,7 @@ class AboutBGCircle {
     ) {
         this.originalX = bgCircle.x;
         this.originalY = bgCircle.y;
-        this.trailingPoints = [];
+        this.trail = new CircleTrail(bgCircle);
 
         this.computeClosestPoint();
     }
@@ -140,8 +139,8 @@ class AboutBGCircle {
     update(ctx: CanvasRenderingContext2D, mouseX: number, mouseY: number) {
         this.updateSize(ctx, mouseX, mouseY);
 
-        this.updateTrailingPoints(this.bgCircle.x, this.bgCircle.y);
-        this.drawTrailingPoints(ctx);
+        this.trail.follow();
+        this.trail.draw(ctx);
     }
 
     private updateSize(ctx: CanvasRenderingContext2D, mouseX: number, mouseY: number) {
@@ -185,22 +184,5 @@ class AboutBGCircle {
                 distance * Math.sin(this.closestPointAngle) * this.closestPointPercent -
                 (mouseY - ctx.canvas.height / 2) * 0.01,
         };
-    }
-
-    private updateTrailingPoints(x: number, y: number) {
-        if (this.trailingPoints.length >= AboutBGCircle.trailingPointsLength) {
-            this.trailingPoints.shift();
-        }
-        this.trailingPoints.push({ x, y });
-    }
-
-    private drawTrailingPoints(ctx: CanvasRenderingContext2D) {
-        if (this.trailingPoints.length === 0) return;
-        ctx.strokeStyle = 'white';
-        ctx.lineWidth = this.bgCircle.radius * 1;
-        ctx.beginPath();
-        ctx.moveTo(this.trailingPoints[0].x * ctx.canvas.width, this.trailingPoints[0].y * ctx.canvas.height);
-        for (const p of this.trailingPoints) ctx.lineTo(p.x * ctx.canvas.width, p.y * ctx.canvas.height);
-        ctx.stroke();
     }
 }

@@ -5,7 +5,7 @@ import MainOverlayRoutes from './routes/MainOverlayRoutes';
 import { NavbarItem } from './components/navbar/DesktopNavbar';
 import { Dispatch, RefObject, createContext, useEffect, useRef, useState } from 'react';
 import CoolBackgroundAnimation, {
-    BackgroundCircle,
+    BGAnimationHandle,
     InterUpdateFunction,
 } from './components/animations/CoolBackgroundAnimation';
 import Navbar from './components/navbar/Navbar';
@@ -13,11 +13,11 @@ import Navbar from './components/navbar/Navbar';
 export const BGAnimationContext = createContext<{
     animateFunc: InterUpdateFunction | null;
     setAnimateFunc: Dispatch<InterUpdateFunction | null>;
-    bgAnimRef: RefObject<{ circleList: BackgroundCircle[] }>;
+    bgAnimRef: RefObject<BGAnimationHandle>;
 }>({
     animateFunc: () => {},
     setAnimateFunc: () => {},
-    bgAnimRef: { current: { circleList: [] } },
+    bgAnimRef: { current: { circleList: [], shrinkOut: () => {} } },
 });
 
 function App() {
@@ -25,7 +25,7 @@ function App() {
 
     const [bgFunc, setBgFunc] = useState<InterUpdateFunction | null>(null);
 
-    const bgAnimRef = useRef<{ circleList: BackgroundCircle[] }>(null);
+    const bgAnimRef = useRef<BGAnimationHandle>(null);
 
     useEffect(() => {
         const handleScroll = () => {

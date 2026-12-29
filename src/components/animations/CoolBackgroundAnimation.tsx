@@ -2,9 +2,15 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 
 export type InterUpdateFunction = (circles: BackgroundCircle[], ctx: CanvasRenderingContext2D) => void;
 
+export interface BGAnimationHandle {
+    circleList: BackgroundCircle[];
+    // take over circles that an animation added itself, and shrink them away where they are
+    shrinkOut: (circles: BackgroundCircle[]) => void;
+}
+
 // root component for the animation (i have no idea how this works but it does!)
 const CoolBackgroundAnimation = forwardRef<
-    { circleList: BackgroundCircle[] },
+    BGAnimationHandle,
     { interUpdateFrame?: InterUpdateFunction | null }
 >((props, rf) => {
     const ref = useRef<HTMLCanvasElement>(null);
@@ -13,8 +19,17 @@ const CoolBackgroundAnimation = forwardRef<
 
     const circles: BackgroundCircle[] = useMemo<BackgroundCircle[]>(() => [], []);
 
+    const shrinkingCircles = useRef<BackgroundCircle[]>([]);
+
     useImperativeHandle(rf, () => ({
         circleList: circles,
+        shrinkOut: (leaving) => {
+            for (const circle of leaving) {
+                circle.cancelTargetNav();
+                circle.targetSize = 0;
+                shrinkingCircles.current.push(circle);
+            }
+        },
     }));
 
     const resizeCanvas = (canvas: HTMLCanvasElement) => {
@@ -61,6 +76,8 @@ const CoolBackgroundAnimation = forwardRef<
             if (props.interUpdateFrame) props.interUpdateFrame(circles, ctx);
             if (!props.interUpdateFrame) circles.forEach((e) => e.updateNaturalPosition());
             circles.forEach((c) => c.update(ctx));
+            shrinkingCircles.current.forEach((c) => c.update(ctx));
+            shrinkingCircles.current = shrinkingCircles.current.filter((c) => c.size > 0.01);
             requestAnimationFrame(() => render(cnt));
         },
         [props.interUpdateFrame, rerenderCount],
@@ -109,6 +126,12 @@ export class BackgroundCircle {
 
     public convergeRate: number = BackgroundCircle.DEFAULT_CONVERGE_RATE;
 
+    public static SIZE_CONVERGE_RATE: number = 0.1;
+
+    // multiplies the radius, converges to targetSize
+    public size: number = 1;
+    public targetSize: number = 1;
+
     public targetNav: {
         x: number;
         y: number;
@@ -129,7 +152,7 @@ export class BackgroundCircle {
 
     draw(ctx: CanvasRenderingContext2D) {
         ctx.beginPath();
-        ctx.arc(this.x * ctx.canvas.width, this.y * ctx.canvas.height, this.radius, 0, Math.PI * 2, false);
+        ctx.arc(this.x * ctx.canvas.width, this.y * ctx.canvas.height, this.radius * this.size, 0, Math.PI * 2, false);
         ctx.fillStyle = 'white';
         ctx.fill();
     }
@@ -161,6 +184,8 @@ export class BackgroundCircle {
             this.x += this.dx;
             this.y += this.dy;
         }
+
+        this.size += (this.targetSize - this.size) * BackgroundCircle.SIZE_CONVERGE_RATE;
 
         if (this.x < 0) this.x += 1;
         if (this.x > 1) this.x -= 1;
@@ -201,6 +226,35 @@ export class BackgroundCircle {
 
     cancelTargetNav() {
         this.targetNav = null;
+    }
+}
+
+// line drawn through the last few positions of a circle
+export class CircleTrail {
+    private static LENGTH = 5;
+    private points: { x: number; y: number }[] = [];
+
+    constructor(private circle: BackgroundCircle) {}
+
+    // extend the trail to where the circle is now
+    follow() {
+        if (this.points.length >= CircleTrail.LENGTH) this.points.shift();
+        this.points.push({ x: this.circle.x, y: this.circle.y });
+    }
+
+    // let the trail run out instead of extending it
+    shrink() {
+        this.points.shift();
+    }
+
+    draw(ctx: CanvasRenderingContext2D) {
+        if (this.points.length === 0) return;
+        ctx.strokeStyle = 'white';
+        ctx.lineWidth = this.circle.radius * this.circle.size;
+        ctx.beginPath();
+        ctx.moveTo(this.points[0].x * ctx.canvas.width, this.points[0].y * ctx.canvas.height);
+        for (const p of this.points) ctx.lineTo(p.x * ctx.canvas.width, p.y * ctx.canvas.height);
+        ctx.stroke();
     }
 }
 

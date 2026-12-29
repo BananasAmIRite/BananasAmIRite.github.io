@@ -7,7 +7,7 @@ export function AsteriaProject(props: { onExit: () => void; key: string }) {
     return (
         <GenericProjectPage
             title={'Asteria'}
-            image={'/projects/asteria/asteria-sim.jpg'}
+            image={'/projects/asteria/asteria-sim.png'}
             {...props}
             titleChildren={
                 <ProjectDetailsContainer

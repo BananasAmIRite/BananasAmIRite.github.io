@@ -1,71 +1,18 @@
 import { ProjectTag } from '../../../components/ProjectTag';
-import GenericProjectPage, { makeGenericProject, ProjectTextBlock } from '../../../components/project/GenericProjectPage';
-import ProjectDetails, { ProjectDetailsContainer } from '../../../components/project/ProjectDetails';
+import EngineeringProjectPage from '../../../components/project/EngineeringProjectPage';
+import { makeGenericProject } from '../../../components/project/GenericProjectPage';
 import { ProjectBlurb } from '../../ProjectsPage';
+import body from './sphinx.md';
 
 export function SphinxProject(props: { onExit: () => void; key: string }) {
     return (
-        <GenericProjectPage
+        <EngineeringProjectPage
             title={'Sphinx'}
             image={'/projects/sphinx/sphinx.jpg'}
             {...props}
-            titleChildren={
-                <ProjectDetailsContainer
-                    style={{
-                        justifyContent: 'space-evenly',
-                        alignItems: 'center',
-                        width: '100%',
-                        height: '100%',
-                    }}
-                >
-                    <ProjectDetails
-                        accentColor='var(--bs-gray-600)'
-                        style={{
-                            height: '200px',
-                            borderRadius: '10px',
-                            padding: '5px',
-                            color: 'var(--bs-gray-100)',
-                            width: '200px',
-                            justifyContent: 'center',
-                            display: 'flex',
-                        }}
-                        title='Role'
-                        blurb='Controls and primary flight software'
-                    />
-                    <ProjectDetails
-                        accentColor='var(--bs-gray-600)'
-                        style={{
-                            height: '200px',
-                            borderRadius: '10px',
-                            padding: '5px',
-                            color: 'var(--bs-gray-100)',
-                            width: '200px',
-                            justifyContent: 'center',
-                            display: 'flex',
-                        }}
-                        title='System'
-                        blurb='Autonomous VTOL lander'
-                    />
-                </ProjectDetailsContainer>
-            }
-            sections={
-                <>
-                    <ProjectTextBlock title='Control Algorithms'>
-                        <p>
-                            Sphinx uses flight-control algorithms to keep the vehicle stable and controllable while
-                            hovering and navigating.
-                        </p>
-                    </ProjectTextBlock>
-                    <ProjectTextBlock title='State Estimation and Filters'>
-                        <p>
-                            This section is ready for the sensor-fusion and filtering details, including the signals,
-                            assumptions, and tuning that make the onboard state estimate reliable.
-                        </p>
-                    </ProjectTextBlock>
-                </>
-            }
-        >
-        </GenericProjectPage>
+            body={body}
+            model={{ src: '/projects/sphinx/sphinx.stl', upAxis: 'y', maxPoints: 300 }}
+        />
     );
 }
 
@@ -84,7 +31,7 @@ const SphinxData: ProjectBlurb = {
         </>
     ),
     projPage: makeGenericProject(SphinxProject),
-    allowReadMore: false,
+    allowReadMore: true,
     tags: [ProjectTag.WORK_IN_PROGRESS, ProjectTag.CONTROLS],
 };
 

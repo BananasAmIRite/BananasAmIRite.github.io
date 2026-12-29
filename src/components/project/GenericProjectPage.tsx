@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import { motion as m } from 'framer-motion';
 import CoolLink from '../CoolLink';
+import DefaultBackgroundAnimation from '../animations/DefaultBackgroundAnimation';
 
 export function ProjectTextBlock(props: { title: ReactNode; children?: ReactNode }) {
     return (
@@ -62,15 +63,32 @@ export default function GenericProjectPage(props: ProjectPageProps) {
                 left: 0,
                 top: 0,
                 zIndex: 110,
-                backgroundColor: 'transparent',
+                backgroundColor: 'black',
                 height: '100vh',
                 overflowY: 'auto',
             }}
-            initial={{ opacity: 1 }}
+            initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             // transition={{ staggerChildren: 0.5 }}
         >
+            <DefaultBackgroundAnimation />
+            {/* stays in place behind the page while it scrolls */}
+            {props.image && (
+                <img
+                    src={props.image}
+                    alt=''
+                    style={{
+                        position: 'fixed',
+                        inset: 0,
+                        zIndex: -1,
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        filter: 'brightness(50%)', // same as ScrollCard
+                    }}
+                />
+            )}
             <div style={{ width: '100%' }}>
                 <m.div
                     style={{

@@ -6,6 +6,7 @@ import { HashLink } from 'react-router-hash-link';
 export default function DesktopNavbar(props: { showBg: boolean; children?: ReactNode }) {
     return (
         <div
+            className='desktop-navbar'
             style={{
                 display: 'flex',
                 flexDirection: 'row',

@@ -74,6 +74,11 @@ p {
     font-size: 24px;
 }
 
+/* set by EngineeringProjectPage */
+body.hide-navbar .desktop-navbar {
+    visibility: hidden;
+}
+
 .main-footer {
     display: flex;
     align-items: center;

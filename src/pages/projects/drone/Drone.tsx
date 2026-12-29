@@ -7,7 +7,7 @@ export function DroneProject(props: { onExit: () => void; key: string }) {
     return (
         <GenericProjectPage
             title={'Drone'}
-            image={'/projects/drone/drone-esc.jpg'}
+            image={'/projects/drone/drone-esc.jpeg'}
             {...props}
             titleChildren={
                 <ProjectDetailsContainer

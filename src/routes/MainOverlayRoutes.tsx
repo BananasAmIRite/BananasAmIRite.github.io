@@ -7,6 +7,7 @@ import AboutPage from '../pages/AboutPage';
 import AboutMe from '../pages/about/AboutMe';
 import { AboutResume } from '../pages/about/AboutResume';
 import PongGamePage from '../pages/PongGamePage';
+import ProjectPage from '../pages/ProjectPage';
 
 export default function AnimatedRoutes() {
     const location = useLocation();
@@ -27,6 +28,7 @@ export default function AnimatedRoutes() {
                 <Route path='/about/resume' element={<AboutResume />} />
                 <Route path='/pong' element={<PongGamePage />} />
                 <Route path='/projects' element={<ProjectsPage />} />
+                <Route path='/projects/:id' element={<ProjectPage />} />
             </Routes>
         </AnimatePresence>
     );

@@ -23,7 +23,6 @@ export interface ScrollCardProps {
     cardStyle?: CSSProperties;
     cardHoverStyle?: CSSProperties;
     cardActiveStyle?: CSSProperties;
-    expanded?: boolean;
 
     widthOverride?: string | number;
     heightOverride?: string | number;
@@ -65,8 +64,7 @@ export function ScrollCard(props: ScrollCardProps) {
             <div
                 style={{
                     width: '100%',
-                    height: props.expanded ? '100%' : '45%',
-                    transition: 'height 0.5s ease-in-out',
+                    height: '45%',
                 }}
             >
                 {props.image ? (
@@ -95,10 +93,6 @@ export function ScrollCard(props: ScrollCardProps) {
                     flexDirection: 'column',
                     alignItems: 'center',
                     padding: '5%',
-                    opacity: props.expanded ? 0 : 1,
-                    pointerEvents: props.expanded ? 'none' : 'auto',
-                    transform: props.expanded ? 'translateY(100vh)' : 'translateY(0)',
-                    transition: 'opacity 0.25s ease, transform 0.5s ease-in-out',
                 }}
             >
                 {props.title}
@@ -114,6 +108,7 @@ export interface ScrolLCardContainerProps {
     cardWidth: string | number;
     cardHeight: string | number;
     sideReductionPercent: number;
+    initialIndex?: number; // card to start at
     cardStyles: {
         bgColor: string;
         bgHoverColor: string;
@@ -138,7 +133,7 @@ const getScrollLengths = (
 };
 
 export const ScrollCardContainer = forwardRef((props: ScrolLCardContainerProps, _ref) => {
-    const [active, setActive] = useState<number>(0);
+    const [active, setActive] = useState<number>(props.initialIndex ?? 0);
     const [scrollLengths, setScrollLengths] = useState<number[]>([]);
     const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
     const container = useRef<HTMLDivElement>(null);
@@ -167,6 +162,7 @@ export const ScrollCardContainer = forwardRef((props: ScrolLCardContainerProps, 
     useEffect(() => {
         container.current?.addEventListener('scroll', onScroll);
         const curr = container.current;
+        if (props.initialIndex) curr?.scrollTo({ left: getScrollLengths(container, cardRefs)[props.initialIndex] });
         onScroll();
         return () => {
             curr?.removeEventListener('scroll', onScroll);

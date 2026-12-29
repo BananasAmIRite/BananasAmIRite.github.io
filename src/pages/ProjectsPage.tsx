@@ -1,7 +1,7 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { ScrollCard, ScrollCardContainer } from '../components/ScrollCard';
 import { ReactNode, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useMediaQuery } from 'react-responsive';
 import AttdTrkrData from './projects/attd-trkr/AttdTrkrProject';
 import Robo2023Data from './projects/robo-2023/Robo2023Project';
@@ -29,7 +29,7 @@ export interface ProjectBlurb {
     tags?: ProjectTag[];
 }
 
-const projectBlurbs: ProjectBlurb[] = [
+export const projectBlurbs: ProjectBlurb[] = [
     AsteriaData,
     DroneData, 
     SphinxData,
@@ -45,6 +45,9 @@ const projectBlurbs: ProjectBlurb[] = [
 
 // Only offer filters for tags that at least one project actually uses, in enum order.
 const usedTags = Object.values(ProjectTag).filter((t) => projectBlurbs.some((p) => p.tags?.includes(t)));
+
+// The project that was opened last, so that coming back from it returns to its card.
+let lastOpenedId: string | null = null;
 
 // Held so the browser keeps the decoded images around instead of garbage-collecting them.
 const preloadedImages: HTMLImageElement[] = [];
@@ -73,25 +76,17 @@ export default function ProjectsPage() {
             ? projectBlurbs
             : projectBlurbs.filter((p) => p.tags?.some((t) => selectedTags.includes(t)));
 
-    const [viewingProject, setViewingProj] = useState<ReactNode | null>(null);
     const containerRef = useRef();
-    const [viewingIndex, setViewingIndex] = useState<number>(-1);
 
     const location = useLocation();
 
-    const goToProject = (index: number, e: ProjectBlurb) => {
+    const navigate = useNavigate();
+
+    const goToProject = (e: ProjectBlurb) => {
         if (!e.projPage) return;
-        if (!e.allowReadMore) return; 
-        setViewingIndex(index);
-        setTimeout(() => {
-            if (!e.projPage) return;
-            setViewingProj(
-                e.projPage(() => {
-                    setViewingProj(null);
-                    setViewingIndex(-1);
-                }, `PROJ-${e.id}`),
-            );
-        }, 500);
+        if (!e.allowReadMore) return;
+        lastOpenedId = e.id;
+        navigate(`/projects/${e.id}`); // see ProjectPage
     };
 
     const isSmallScreen = useMediaQuery({ query: '(max-width: 1000px)' });
@@ -103,7 +98,7 @@ export default function ProjectsPage() {
                 style={{
                     height: '100vh',
                     position: 'relative',
-                    zIndex: viewingIndex !== -1 ? 60 : 0,
+                    zIndex: 0,
                 }}
                 initial={
                     location.hash.length > 0
@@ -112,12 +107,13 @@ export default function ProjectsPage() {
                 }
                 animate={{ transform: 'translate(0, 0)', opacity: 1 }}
                 exit={{ transform: 'translate(0, 100vh)', opacity: 1 }}
-transition={{ ease: [0.16, 1, 0.3, 1], duration: 0.8 }}
+                transition={{ ease: [0.16, 1, 0.3, 1], duration: 0.8 }}
             >
                 <ScrollCardContainer
                     // remount on filter change so the active card and scroll position reset
                     key={selectedTags.join(',')}
                     ref={containerRef}
+                    initialIndex={Math.max(0, visibleBlurbs.findIndex((p) => p.id === lastOpenedId))}
                     cardStyles={{
                         cardStyle: {
                             marginLeft: '2vw',
@@ -132,7 +128,7 @@ transition={{ ease: [0.16, 1, 0.3, 1], duration: 0.8 }}
                         bgHoverColor: 'var(--bs-gray-700)',
                         cardActiveStyle: {},
                     }}
-                    cards={visibleBlurbs.map((e, i) => {
+                    cards={visibleBlurbs.map((e) => {
                         const colors = {
                             ...(e.color !== undefined && { bgColor: e.color }),
                             ...(e.hoverColor !== undefined && { bgHoverColor: e.hoverColor }),
@@ -157,16 +153,8 @@ transition={{ ease: [0.16, 1, 0.3, 1], duration: 0.8 }}
                                 }
                                 body={e.blurb}
                                 onClick={() => {
-                                    goToProject(i, e);
+                                    goToProject(e);
                                 }}
-                                cardStyle={
-                                    viewingIndex === i
-                                        ? { width: '100vw', height: '100vh', borderRadius: '0' }
-                                        : viewingIndex !== -1
-                                          ? { opacity: 0 }
-                                          : {}
-                                }
-                                expanded={viewingIndex === i}
                                 {...colors}
                             />
                         );
@@ -176,7 +164,6 @@ transition={{ ease: [0.16, 1, 0.3, 1], duration: 0.8 }}
                     sideReductionPercent={50}
                 />
             </motion.div>
-            <AnimatePresence mode='wait'>{viewingProject === null ? <></> : viewingProject}</AnimatePresence>
         </>
     );
 }
