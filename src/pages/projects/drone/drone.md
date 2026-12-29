@@ -26,7 +26,7 @@ The flight software is written in C++. So far, it reads the accelerometer, gyros
 
 ## Structure
 
-The drone structure consists of a main pocketed  (to save weight) frame. The flight controller sits inside, with the ESCs above it in the four corners, and a lid covers them all. A motor sits at the end of each arm, with a guard around it. The battery is mounted on top of the drone using a pocketed hat, due to space constraints.  
+The drone structure consists of a main pocketed (to save weight) frame. The flight controller sits inside, with the ESCs above it in the four corners, and a lid covers them all. A motor sits at the end of each arm, with a guard around it. The battery is mounted on top of the drone using a pocketed hat, due to space constraints.  
 
 ## What's next
 

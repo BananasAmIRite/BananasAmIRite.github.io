@@ -84,6 +84,7 @@ export default function STLAnimation(props: STLAnimationProps) {
     const dotsRef = useRef<STLDot[]>([]); // which circle goes to which vertex, empty until the model loads
     const tempCirclesRef = useRef<BackgroundCircle[]>([]);
     const startTimeRef = useRef(0);
+    const leavingRef = useRef(false);
 
     const render = useCallback<InterUpdateFunction>((circles, ctx) => {
         const object = objectRef.current!;
@@ -138,7 +139,10 @@ export default function STLAnimation(props: STLAnimationProps) {
             point.z = Math.min(point.z, -camera.near); // points behind the camera would come out mirrored
             point.applyMatrix4(camera.projectionMatrix); // now -1 to 1 across the screen
 
-            // circles that leave the screen wrap around to the other side, so hold them at the edge instead
+            // Circles that leave the screen wrap around to the other side, so hold them at the edge instead. They shrink
+            // away while they are there, or they would pile up along it.
+            const isOnScreen = Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1;
+            if (!leavingRef.current) circle.targetSize = isOnScreen ? 1 : 0;
             const x = Math.max(0, Math.min(1, (point.x + 1) / 2));
             const y = Math.max(0, Math.min(1, (1 - point.y) / 2));
 
@@ -187,7 +191,12 @@ export default function STLAnimation(props: STLAnimationProps) {
     useEffect(() => {
         const bgAnim = bgAnimRef.current;
         const tempCircles = tempCirclesRef.current;
+        leavingRef.current = false;
         return () => {
+            // bring back the circles that were off screen
+            leavingRef.current = true;
+            bgAnim?.circleList.forEach((circle) => (circle.targetSize = 1));
+
             // render can still run until the next page sets its animation, so it has to let go of them first
             dotsRef.current = dotsRef.current.filter((dot) => !tempCircles.includes(dot.circle));
             bgAnim?.shrinkOut(tempCircles.splice(0));
