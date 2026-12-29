@@ -10,7 +10,7 @@ const ARRIVE_DISTANCE = 5; // pixels from its vertex at which a circle has arriv
 
 const EDGE_ANGLE = 15; // degrees between two faces for their edge to be drawn, hides the triangles of flat surfaces
 const EDGE_PIECE_LENGTH = 0.25; // longer edges are split, so that they can get darker along the way
-const MAX_EDGE_PIECES = 5000; // drawn every frame, so the shortest edges of very detailed models are left out
+const MAX_EDGE_PIECES = 16000; // drawn every frame, so the shortest edges of very detailed models are left out
 const EDGE_SHADES = 16;
 const NEAREST_EDGE_GRAY = 150;
 const FARTHEST_EDGE_GRAY = 25;
@@ -349,19 +349,26 @@ function drawEdges(
 
     // One path per shade is a lot faster than one per edge.
     const shades = Array.from({ length: EDGE_SHADES }, () => new Path2D());
-    const start = new Vector3();
-    const end = new Vector3();
-    for (let i = 0; i < edges.length; i += 2) {
-        start.copy(edges[i].position).applyMatrix4(modelView);
-        end.copy(edges[i + 1].position).applyMatrix4(modelView);
-        if (start.z > -camera.near || end.z > -camera.near) continue; // behind the camera
+    // This runs for thousands of points per frame, so it does the same as Vector3.applyMatrix4 with a single matrix
+    // and without the parts that aren't needed. The depth is the distance in front of the camera.
+    const m = camera.projectionMatrix.clone().multiply(modelView).elements;
+    const depthAt = ({ x, y, z }: Vector3) => m[3] * x + m[7] * y + m[11] * z + m[15];
+    const screenX = ({ x, y, z }: Vector3, depth: number) =>
+        (((m[0] * x + m[4] * y + m[8] * z + m[12]) / depth + 1) / 2) * width;
+    const screenY = ({ x, y, z }: Vector3, depth: number) =>
+        ((1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / depth) / 2) * height;
 
-        const nearness = ((start.z + end.z) / 2 - center + radius) / (2 * radius); // 0 is farthest, 1 is nearest
+    for (let i = 0; i < edges.length; i += 2) {
+        const start = edges[i].position;
+        const end = edges[i + 1].position;
+        const startDepth = depthAt(start);
+        const endDepth = depthAt(end);
+        if (startDepth < camera.near || endDepth < camera.near) continue; // behind the camera
+
+        const nearness = (-(startDepth + endDepth) / 2 - center + radius) / (2 * radius); // 0 is farthest, 1 is nearest
         const path = shades[Math.max(0, Math.min(EDGE_SHADES - 1, Math.floor(nearness * EDGE_SHADES)))];
-        start.applyMatrix4(camera.projectionMatrix);
-        end.applyMatrix4(camera.projectionMatrix);
-        path.moveTo(((start.x + 1) / 2) * width, ((1 - start.y) / 2) * height);
-        path.lineTo(((end.x + 1) / 2) * width, ((1 - end.y) / 2) * height);
+        path.moveTo(screenX(start, startDepth), screenY(start, startDepth));
+        path.lineTo(screenX(end, endDepth), screenY(end, endDepth));
     }
 
     ctx.lineWidth = 1;
