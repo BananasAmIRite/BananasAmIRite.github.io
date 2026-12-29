@@ -132,7 +132,12 @@ const getScrollLengths = (
     return scrollLengths;
 };
 
-export const ScrollCardContainer = forwardRef((props: ScrolLCardContainerProps, _ref) => {
+export interface ScrollCardContainerHandle {
+    getActiveIndex: () => number;
+    scrollTo: (index: number) => void;
+}
+
+export const ScrollCardContainer = forwardRef<ScrollCardContainerHandle, ScrolLCardContainerProps>((props, _ref) => {
     const [active, setActive] = useState<number>(props.initialIndex ?? 0);
     const [scrollLengths, setScrollLengths] = useState<number[]>([]);
     const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -140,6 +145,7 @@ export const ScrollCardContainer = forwardRef((props: ScrolLCardContainerProps, 
 
     useImperativeHandle(_ref, () => ({
         getActiveIndex: () => active,
+        scrollTo,
     }));
     const onScroll = () => {
         const scrollLengths = getScrollLengths(container, cardRefs);

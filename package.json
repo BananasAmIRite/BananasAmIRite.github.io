@@ -26,6 +26,7 @@
         "react-scripts": "5.0.1",
         "react-scroll-parallax": "^3.4.2",
         "react-spring": "^9.7.3",
+        "rehype-raw": "^7.0.0",
         "remark-gfm": "^4.0.1",
         "sass": "^1.77.6",
         "three": "^0.165.0",

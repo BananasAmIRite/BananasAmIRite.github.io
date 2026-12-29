@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
-import { ScrollCard, ScrollCardContainer } from '../components/ScrollCard';
-import { ReactNode, useRef, useState } from 'react';
+import { ScrollCard, ScrollCardContainer, ScrollCardContainerHandle } from '../components/ScrollCard';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useMediaQuery } from 'react-responsive';
 import AttdTrkrData from './projects/attd-trkr/AttdTrkrProject';
@@ -76,9 +76,23 @@ export default function ProjectsPage() {
             ? projectBlurbs
             : projectBlurbs.filter((p) => p.tags?.some((t) => selectedTags.includes(t)));
 
-    const containerRef = useRef();
+    const containerRef = useRef<ScrollCardContainerHandle>(null);
 
     const location = useLocation();
+
+    // Links like /projects#sphinx start at that project's card, otherwise start at the one that was opened last.
+    const linkedId = location.hash.slice(1);
+    const findCard = (id: string | null) => visibleBlurbs.findIndex((p) => p.id === id);
+    const linkedIndex = findCard(linkedId);
+    const initialIndex = Math.max(0, linkedIndex !== -1 ? linkedIndex : findCard(lastOpenedId));
+
+    // Following such a link while already on this page. The first location is handled by initialIndex.
+    const handledLocation = useRef(location);
+    useEffect(() => {
+        if (handledLocation.current === location) return;
+        handledLocation.current = location;
+        if (linkedIndex !== -1) containerRef.current?.scrollTo(linkedIndex);
+    }, [location, linkedIndex]);
 
     const navigate = useNavigate();
 
@@ -113,7 +127,7 @@ export default function ProjectsPage() {
                     // remount on filter change so the active card and scroll position reset
                     key={selectedTags.join(',')}
                     ref={containerRef}
-                    initialIndex={Math.max(0, visibleBlurbs.findIndex((p) => p.id === lastOpenedId))}
+                    initialIndex={initialIndex}
                     cardStyles={{
                         cardStyle: {
                             marginLeft: '2vw',
