@@ -17,6 +17,7 @@ The flight controller is built around an **STM32H753**. It powers and commands t
 Two smaller boards plug in underneath it:
 
 - **Sensor board:** an ICM-40609-D accelerometer and gyroscope, a BMP581 barometer and an LIS2MDL magnetometer
+- **COTs TOF Sensor:** an Adafruit VL53L1X TOF sensor for measuring finer distance to the ground
 - **Optical flow sensor:** a PMW3901, which looks down through the frame to track movement over the ground
 
 ## Flight software
