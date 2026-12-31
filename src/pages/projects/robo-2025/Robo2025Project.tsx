@@ -65,7 +65,7 @@ const Robo2025Data: ProjectBlurb = {
                 the field and has fully customizable autonomous modes. The codebase was developed with full robot
                 simulation capabilities on a computer.
             </p>
-            <a href='https://github.com/RoboLancers/321-Reefscape-2025'>View the Project</a>
+            <a href='https://github.com/RoboLancers/321-Reefscape-2025'>View on GitHub</a>
         </>
     ),
     projPage: makeGenericProject(Robo2025Project),

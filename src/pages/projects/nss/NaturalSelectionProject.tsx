@@ -80,7 +80,7 @@ const NaturalSelectionData: ProjectBlurb = {
                 . It allows the users to create traits and choose how they affect an individual through an API and then
                 play back the simulation at different speeds.
             </p>
-            <a href='https://github.com/BananasAmIRite/NaturalSelectionSimulation'>View the Project</a>
+            <a href='https://github.com/BananasAmIRite/NaturalSelectionSimulation'>View on GitHub</a>
         </>
     ),
     projPage: makeGenericProject(NaturalSelectionProject),

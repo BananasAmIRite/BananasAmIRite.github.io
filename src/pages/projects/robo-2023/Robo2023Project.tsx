@@ -79,7 +79,7 @@ const Robo2023Data: ProjectBlurb = {
                 library for planning autonomous paths, various setpoints and modes for scoring the game pieces.
             </p>
 
-            <a href='https://github.com/RoboLancers/FRC-Main-2023'>View the Project</a>
+            <a href='https://github.com/RoboLancers/FRC-Main-2023'>View on GitHub</a>
         </>
     ),
     tags: [ProjectTag.CONTROLS],

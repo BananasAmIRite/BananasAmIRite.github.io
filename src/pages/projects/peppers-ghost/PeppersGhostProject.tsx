@@ -39,7 +39,8 @@ const PeppersGhostData: ProjectBlurb = {
                 status, a chicken from Stardew Valley, and a calendar view. This is intended to be an ongoing project,
                 with me adding whatever features I'd like to see on my desk!
             </p>
-            <a href='https://github.com/BananasAmIRite/peppers-ghost-display'>View the Project</a>
+            <a href='#/projects/peppers-ghost'>View the Project</a>
+            {/* <a href='https://github.com/BananasAmIRite/peppers-ghost-display'>View the Project</a> */}
         </>
     ),
     allowReadMore: true,

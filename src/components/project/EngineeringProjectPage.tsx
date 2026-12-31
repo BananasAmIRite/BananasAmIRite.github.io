@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { Spinner } from 'react-bootstrap';
 import { motion as m, useIsPresent } from 'framer-motion';
 import { useMediaQuery } from 'react-responsive';
 import CoolLink from '../CoolLink';
@@ -27,6 +28,8 @@ export interface EngineeringProjectPageProps extends ProjectPageProps {
 export default function EngineeringProjectPage(props: EngineeringProjectPageProps) {
     const isSmallScreen = useMediaQuery({ query: '(max-width: 1000px)' });
     const isPresent = useIsPresent(); // false while the exit animation plays
+
+    const [bodyLoaded, setBodyLoaded] = useState(false);
 
     // The part of the page with the model is see-through, so the navbar would show. See App.css
     useEffect(() => {
@@ -105,8 +108,13 @@ export default function EngineeringProjectPage(props: EngineeringProjectPageProp
                         {props.title}
                     </h1>
                     {props.titleChildren}
+                    {!bodyLoaded && (
+                        <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem 0' }}>
+                            <Spinner role='status' aria-label='Loading...' />
+                        </div>
+                    )}
                     <Suspense fallback={null}>
-                        <MarkdownBody src={props.body} />
+                        <MarkdownBody src={props.body} onLoad={() => setBodyLoaded(true)} />
                     </Suspense>
                     {props.sections ?? props.children}
                 </div>

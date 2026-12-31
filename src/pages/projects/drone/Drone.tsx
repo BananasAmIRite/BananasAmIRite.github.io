@@ -31,7 +31,8 @@ const DroneData: ProjectBlurb = {
             <p>
                 Designed and built a custom electronic speed controller (ESC) around the STSPIN32F0A processor, containing a three-phase gate driver and a STM microprocesor. This ESC drives a brushless drone motor without position sensing by reading the back-EMF on the motor's undriven phase. Currently in the process of building a full mini-drone using this ESC. 
             </p>
-            <a href='https://github.com/BananasAmIRite/drone'>View the Project</a>
+            <a href='#/projects/drone'>View the Project</a>
+            {/* <a href='https://github.com/BananasAmIRite/drone'>View the Project</a> */}
         </>
     ),
     projPage: makeGenericProject(DroneProject),

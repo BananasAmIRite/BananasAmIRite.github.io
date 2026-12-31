@@ -64,7 +64,7 @@ const Robo2024Data: ProjectBlurb = {
                 multiple autonomous modes that accurately shoots notes and extensive driver-side automation that allows
                 drivers to focus on the game rather than the robot.
             </p>
-            <a href='https://github.com/RoboLancers/FRC427-Main-2024'>View the Project</a>
+            <a href='https://github.com/RoboLancers/FRC427-Main-2024'>View on GitHub</a>
         </>
     ),
     projPage: makeGenericProject(Robo2024Project),

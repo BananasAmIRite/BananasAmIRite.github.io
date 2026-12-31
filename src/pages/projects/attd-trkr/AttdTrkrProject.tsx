@@ -77,8 +77,8 @@ const AttdTrkrData: ProjectBlurb = {
 
             <div style={{ width: '80%', display: 'flex', justifyContent: 'space-between' }}>
                 {' '}
-                <a href='https://github.com/BananasAmIRite/robo-attendance-tracker'>View the Project (v1)</a>
-                <a href='https://github.com/BananasAmIRite/attendance-tracker-rpi'>View the Project (v2)</a>
+                <a href='https://github.com/BananasAmIRite/robo-attendance-tracker'>View on GitHub (v1)</a>
+                <a href='https://github.com/BananasAmIRite/attendance-tracker-rpi'>View on GitHub (v2)</a>
             </div>
         </>
     ),

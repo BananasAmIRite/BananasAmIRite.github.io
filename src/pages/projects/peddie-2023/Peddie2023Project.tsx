@@ -71,7 +71,7 @@ const Peddie2023Data: ProjectBlurb = {
                 away. It uses AI to detect whether or not an item is trash, and picking up a piece of trash and throwing
                 it away will allow the user to go on a streak.{' '}
             </p>
-            <a href='https://github.com/LancerJawns/peddie-hacks-2023'>View the Project</a>
+            <a href='https://github.com/LancerJawns/peddie-hacks-2023'>View on GitHub</a>
         </>
     ),
     projPage: makeGenericProject(Peddie2023Project),
